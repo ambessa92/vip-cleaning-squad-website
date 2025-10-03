@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultra-Aggressive PayPal Loading Test</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            margin: 20px;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2563eb;
+            margin-bottom: 20px;
+        }
+        .status {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            background: #f0f9ff;
+            border: 1px solid #3b82f6;
+        }
+        .success {
+            background: #d1fae5;
+            border-color: #10b981;
+            color: #065f46;
+        }
+        .error {
+            background: #fee2e2;
+            border-color: #ef4444;
+            color: #991b1b;
+        }
+        .warning {
+            background: #fef3c7;
+            border-color: #f59e0b;
+            color: #92400e;
+        }
+        .log-entry {
+            font-family: monospace;
+            font-size: 12px;
+            padding: 5px;
+            margin: 2px 0;
+            background: #f9fafb;
+            border-left: 3px solid #6b7280;
+        }
+        #paypal-button-container {
+            margin: 30px 0;
+            min-height: 150px;
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .loading {
+            text-align: center;
+        }
+        .spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Ultra-Aggressive PayPal SDK Loading Test</h1>
+
+        <div id="status" class="status">
+            <strong>Status:</strong> <span id="status-text">Initializing...</span>
+        </div>
+
+        <div id="log-container">
+            <h3>Loading Log:</h3>
+            <div id="log"></div>
+        </div>
+
+        <div id="paypal-button-container">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Loading PayPal SDK...</p>
+            </div>
+        </div>
+
+        <div id="test-results"></div>
+    </div>
+
+    <script>
+        // Logging function
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.style.borderLeftColor = type === 'error' ? '#ef4444' : type === 'success' ? '#10b981' : '#6b7280';
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logDiv.appendChild(entry);
+            console.log(message);
+        }
+
+        // Update status
+        function updateStatus(text, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            const statusText = document.getElementById('status-text');
+            statusText.textContent = text;
+            statusDiv.className = `status ${type}`;
+        }
+
+        // PayPal Client ID
+        const CLIENT_ID = 'AU5DwNDydbVVHNehISalj1VL8gEAd2L6F33LfuEehkwr2l7Cj50OCVzkbGz_Vl-Jsm4dYJ2v1UyRUtG3';
+
+        // Multiple SDK URLs to try
+        const SDK_URLS = [
+            `https://www.paypal.com/sdk/js?client-id=${CLIENT_ID}&currency=CAD`,
+            `https://www.paypal.com/sdk/js?client-id=${CLIENT_ID}&currency=CAD&intent=capture`,
+            `https://www.paypal.com/sdk/js?client-id=${CLIENT_ID}&currency=CAD&components=buttons`,
+            `https://www.paypal.com/sdk/js?client-id=${CLIENT_ID}&currency=CAD&disable-funding=credit,card`
+        ];
+
+        let loadAttempts = 0;
+        let maxAttempts = 20;
+        let successfulMethod = null;
+
+        // Method 1: Standard Script Injection
+        async function standardScriptLoad(url, location = 'head') {
+            return new Promise((resolve, reject) => {
+                log(`Attempting standard script load in ${location}...`);
+                const script = document.createElement('script');
+                script.src = url;
+                script.async = true;
+                script.onload = () => {
+                    if (window.paypal) {
+                        log(`✅ Standard script load successful (${location})`, 'success');
+                        successfulMethod = `Standard Script (${location})`;
+                        resolve(true);
+                    } else {
+                        reject(new Error('PayPal object not available'));
+                    }
+                };
+                script.onerror = () => reject(new Error('Script load error'));
+
+                if (location === 'head') {
+                    document.head.appendChild(script);
+                } else {
+                    document.body.appendChild(script);
+                }
+            });
+        }
+
+        // Method 2: Fetch and Eval
+        async function fetchAndEval(url) {
+            log('Attempting fetch and eval...');
+            try {
+                const response = await fetch(url);
+                const code = await response.text();
+                eval(code);
+                if (window.paypal) {
+                    log('✅ Fetch and eval successful', 'success');
+                    successfulMethod = 'Fetch and Eval';
+                    return true;
+                }
+            } catch (error) {
+                log(`Fetch and eval failed: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+
+        // Method 3: Iframe Injection
+        async function iframeLoad(url) {
+            return new Promise((resolve, reject) => {
+                log('Attempting iframe injection...');
+                const iframe = document.createElement('iframe');
+                iframe.style.display = 'none';
+                iframe.src = 'about:blank';
+                document.body.appendChild(iframe);
+
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                const script = iframeDoc.createElement('script');
+                script.src = url;
+                script.onload = () => {
+                    if (iframe.contentWindow.paypal) {
+                        window.paypal = iframe.contentWindow.paypal;
+                        log('✅ Iframe injection successful', 'success');
+                        successfulMethod = 'Iframe Injection';
+                        document.body.removeChild(iframe);
+                        resolve(true);
+                    } else {
+                        reject(new Error('PayPal not available in iframe'));
+                    }
+                };
+                script.onerror = () => reject(new Error('Iframe script load failed'));
+                iframeDoc.head.appendChild(script);
+            });
+        }
+
+        // Method 4: XMLHttpRequest
+        async function xhrLoad(url) {
+            return new Promise((resolve, reject) => {
+                log('Attempting XMLHttpRequest load...');
+                const xhr = new XMLHttpRequest();
+                xhr.open('GET', url, true);
+                xhr.onload = function() {
+                    if (xhr.status === 200) {
+                        try {
+                            eval(xhr.responseText);
+                            if (window.paypal) {
+                                log('✅ XMLHttpRequest load successful', 'success');
+                                successfulMethod = 'XMLHttpRequest';
+                                resolve(true);
+                            } else {
+                                reject(new Error('PayPal not available after XHR'));
+                            }
+                        } catch (e) {
+                            reject(e);
+                        }
+                    } else {
+                        reject(new Error(`XHR status ${xhr.status}`));
+                    }
+                };
+                xhr.onerror = () => reject(new Error('XHR network error'));
+                xhr.send();
+            });
+        }
+
+        // Method 5: Dynamic Import (ES6 Modules)
+        async function dynamicImport(url) {
+            log('Attempting dynamic import...');
+            try {
+                // Convert SDK URL to module format
+                const moduleUrl = url.replace('js?', 'js?module=1&');
+                await import(moduleUrl);
+                if (window.paypal) {
+                    log('✅ Dynamic import successful', 'success');
+                    successfulMethod = 'Dynamic Import';
+                    return true;
+                }
+            } catch (error) {
+                log(`Dynamic import failed: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+
+        // Main loading function
+        async function loadPayPal() {
+            loadAttempts++;
+            updateStatus(`Loading attempt ${loadAttempts}/${maxAttempts}...`, 'warning');
+
+            if (loadAttempts > maxAttempts) {
+                updateStatus('Failed to load PayPal SDK after maximum attempts', 'error');
+                log('❌ Maximum attempts reached. PayPal SDK could not be loaded.', 'error');
+                showTestResults();
+                return;
+            }
+
+            // Check if already loaded
+            if (window.paypal && window.paypal.Buttons) {
+                log('✅ PayPal SDK already loaded!', 'success');
+                updateStatus('PayPal SDK loaded successfully!', 'success');
+                renderPayPalButton();
+                showTestResults();
+                return;
+            }
+
+            // Try different URLs and methods
+            const urlIndex = (loadAttempts - 1) % SDK_URLS.length;
+            const url = SDK_URLS[urlIndex];
+            log(`Trying URL variant ${urlIndex + 1}: ${url.split('?')[1]}`);
+
+            const methods = [
+                () => standardScriptLoad(url, 'head'),
+                () => standardScriptLoad(url, 'body'),
+                () => fetchAndEval(url),
+                () => iframeLoad(url),
+                () => xhrLoad(url),
+                () => dynamicImport(url)
+            ];
+
+            // Try each method
+            for (const method of methods) {
+                try {
+                    await method();
+                    if (window.paypal && window.paypal.Buttons) {
+                        updateStatus('PayPal SDK loaded successfully!', 'success');
+                        renderPayPalButton();
+                        showTestResults();
+                        return;
+                    }
+                } catch (error) {
+                    // Continue to next method
+                }
+            }
+
+            // Retry with exponential backoff
+            const delay = Math.min(1000 * Math.pow(1.5, loadAttempts), 10000);
+            log(`All methods failed. Retrying in ${delay}ms...`, 'warning');
+            setTimeout(loadPayPal, delay);
+        }
+
+        // Render PayPal button
+        function renderPayPalButton() {
+            const container = document.getElementById('paypal-button-container');
+            container.innerHTML = '';
+
+            try {
+                window.paypal.Buttons({
+                    createOrder: function(data, actions) {
+                        return actions.order.create({
+                            purchase_units: [{
+                                amount: {
+                                    value: '10.00',
+                                    currency_code: 'CAD'
+                                }
+                            }]
+                        });
+                    },
+                    onApprove: function(data, actions) {
+                        log('✅ Test payment approved!', 'success');
+                        alert('Test payment successful!');
+                    },
+                    onError: function(err) {
+                        log(`PayPal error: ${err}`, 'error');
+                    }
+                }).render('#paypal-button-container');
+
+                log('✅ PayPal button rendered successfully!', 'success');
+            } catch (error) {
+                log(`Failed to render button: ${error.message}`, 'error');
+            }
+        }
+
+        // Show test results
+        function showTestResults() {
+            const resultsDiv = document.getElementById('test-results');
+            const success = window.paypal && window.paypal.Buttons;
+
+            resultsDiv.innerHTML = `
+                <h3>Test Results:</h3>
+                <div class="status ${success ? 'success' : 'error'}">
+                    <strong>PayPal SDK Status:</strong> ${success ? '✅ Loaded' : '❌ Not Loaded'}<br>
+                    <strong>Successful Method:</strong> ${successfulMethod || 'None'}<br>
+                    <strong>Total Attempts:</strong> ${loadAttempts}<br>
+                    <strong>PayPal Object Available:</strong> ${window.paypal ? 'Yes' : 'No'}<br>
+                    <strong>Buttons Method Available:</strong> ${window.paypal?.Buttons ? 'Yes' : 'No'}
+                </div>
+            `;
+        }
+
+        // Start loading on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            log('Page loaded, starting PayPal SDK loading...', 'info');
+            loadPayPal();
+
+            // Also set up polling as backup
+            const pollInterval = setInterval(() => {
+                if (window.paypal && window.paypal.Buttons) {
+                    log('✅ PayPal detected via polling!', 'success');
+                    clearInterval(pollInterval);
+                    if (!successfulMethod) {
+                        successfulMethod = 'Polling Detection';
+                        updateStatus('PayPal SDK loaded successfully!', 'success');
+                        renderPayPalButton();
+                        showTestResults();
+                    }
+                }
+            }, 500);
+
+            // Stop polling after 30 seconds
+            setTimeout(() => clearInterval(pollInterval), 30000);
+        });
+
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js')
+                .then(reg => log('Service Worker registered', 'success'))
+                .catch(err => log(`Service Worker registration failed: ${err}`, 'error'));
+        }
+    </script>
+</body>
+</html>

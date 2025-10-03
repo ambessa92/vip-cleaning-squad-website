@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PayPal Integration Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .test-container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .success { background: rgba(76, 175, 80, 0.3); border-left: 4px solid #4caf50; }
+        .error { background: rgba(244, 67, 54, 0.3); border-left: 4px solid #f44336; }
+        .info { background: rgba(33, 150, 243, 0.3); border-left: 4px solid #2196f3; }
+        #paypal-buttons { margin: 20px 0; min-height: 60px; }
+        button {
+            background: #00457c;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #003f73; }
+        pre {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🧪 PayPal Integration Test</h1>
+        <p>This page tests the PayPal integration on your live website.</p>
+
+        <div class="test-section">
+            <h3>📋 Environment Test</h3>
+            <button onclick="testEnvironment()">Test Backend Environment</button>
+            <div id="env-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔧 PayPal SDK Test</h3>
+            <button onclick="loadPayPalSDK()">Load PayPal SDK</button>
+            <div id="sdk-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>💳 PayPal Buttons Test</h3>
+            <button onclick="initPayPalButtons()">Initialize PayPal Buttons</button>
+            <div id="paypal-buttons"></div>
+            <div id="buttons-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📊 Test Results</h3>
+            <div id="test-logs"></div>
+        </div>
+    </div>
+
+    <script>
+        const CLIENT_ID = "AU5DwNDydbVVHNehISalj1VL8gEAd2L6F33LfuEehkwr2l7Cj50OCVzkbGz_Vl-Jsm4dYJ2v1UyRUtG3";
+        let testLogs = [];
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            testLogs.push(`[${timestamp}] ${message}`);
+            updateLogs();
+
+            const className = type === 'success' ? 'success' : type === 'error' ? 'error' : 'info';
+            console.log(`%c${message}`, `color: ${type === 'success' ? 'green' : type === 'error' ? 'red' : 'blue'}`);
+        }
+
+        function updateLogs() {
+            document.getElementById('test-logs').innerHTML =
+                '<pre>' + testLogs.slice(-10).join('\n') + '</pre>';
+        }
+
+        async function testEnvironment() {
+            log("Testing backend environment...");
+            document.getElementById('env-result').innerHTML = '<div class="status info">Testing backend functions...</div>';
+
+            try {
+                const response = await fetch('/.netlify/functions/create-paypal-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        amount: 1.00,
+                        email: 'test@example.com',
+                        description: 'Environment Test'
+                    })
+                });
+
+                const text = await response.text();
+                log(`Backend response status: ${response.status}`);
+                log(`Backend response: ${text.substring(0, 200)}...`);
+
+                if (response.ok) {
+                    const data = JSON.parse(text);
+                    if (data.id) {
+                        document.getElementById('env-result').innerHTML =
+                            '<div class="status success">✅ Backend environment is working! Order ID: ' + data.id + '</div>';
+                        log("Backend environment test: SUCCESS", 'success');
+                    } else {
+                        throw new Error('No order ID in response');
+                    }
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${text}`);
+                }
+            } catch (error) {
+                document.getElementById('env-result').innerHTML =
+                    '<div class="status error">❌ Backend test failed: ' + error.message + '</div>';
+                log(`Backend environment test: FAILED - ${error.message}`, 'error');
+            }
+        }
+
+        async function loadPayPalSDK() {
+            log("Loading PayPal SDK...");
+            document.getElementById('sdk-result').innerHTML = '<div class="status info">Loading PayPal SDK...</div>';
+
+            // Remove existing PayPal scripts
+            const existingScripts = document.querySelectorAll('script[src*="paypal.com"]');
+            existingScripts.forEach(script => script.remove());
+
+            const script = document.createElement('script');
+            script.src = `https://www.paypal.com/sdk/js?client-id=${CLIENT_ID}&currency=CAD&intent=capture&vault=true&components=buttons,funding-eligibility`;
+            script.async = true;
+
+            return new Promise((resolve, reject) => {
+                script.onload = () => {
+                    setTimeout(() => {
+                        if (window.paypal) {
+                            document.getElementById('sdk-result').innerHTML =
+                                '<div class="status success">✅ PayPal SDK loaded successfully!</div>';
+                            log("PayPal SDK: LOADED", 'success');
+                            resolve();
+                        } else {
+                            const error = 'PayPal SDK loaded but window.paypal not available';
+                            document.getElementById('sdk-result').innerHTML =
+                                '<div class="status error">❌ ' + error + '</div>';
+                            log(`PayPal SDK: FAILED - ${error}`, 'error');
+                            reject(new Error(error));
+                        }
+                    }, 1000);
+                };
+
+                script.onerror = () => {
+                    const error = 'Failed to load PayPal SDK script';
+                    document.getElementById('sdk-result').innerHTML =
+                        '<div class="status error">❌ ' + error + '</div>';
+                    log(`PayPal SDK: FAILED - ${error}`, 'error');
+                    reject(new Error(error));
+                };
+
+                document.head.appendChild(script);
+            });
+        }
+
+        async function initPayPalButtons() {
+            if (!window.paypal) {
+                log("PayPal SDK not loaded, loading first...");
+                try {
+                    await loadPayPalSDK();
+                } catch (error) {
+                    return;
+                }
+            }
+
+            log("Initializing PayPal buttons...");
+            document.getElementById('buttons-result').innerHTML = '<div class="status info">Initializing PayPal buttons...</div>';
+            document.getElementById('paypal-buttons').innerHTML = '';
+
+            try {
+                await window.paypal.Buttons({
+                    style: {
+                        layout: 'vertical',
+                        color: 'blue',
+                        shape: 'rect',
+                        height: 45
+                    },
+                    createOrder: async (data, actions) => {
+                        log("Creating PayPal order...");
+                        const response = await fetch('/.netlify/functions/create-paypal-order', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                amount: 25.00,
+                                email: 'test@example.com',
+                                description: 'PayPal Button Test'
+                            })
+                        });
+                        const order = await response.json();
+                        log(`Order created: ${order.id}`);
+                        return order.id;
+                    },
+                    onApprove: async (data, actions) => {
+                        log(`Payment approved: ${data.orderID}`);
+                        document.getElementById('buttons-result').innerHTML =
+                            '<div class="status success">✅ PayPal payment flow completed successfully!</div>';
+                        return { success: true };
+                    },
+                    onError: (err) => {
+                        log(`PayPal error: ${err.message}`, 'error');
+                        document.getElementById('buttons-result').innerHTML =
+                            '<div class="status error">❌ PayPal error: ' + err.message + '</div>';
+                    }
+                }).render('#paypal-buttons');
+
+                document.getElementById('buttons-result').innerHTML =
+                    '<div class="status success">✅ PayPal buttons initialized successfully!</div>';
+                log("PayPal buttons: INITIALIZED", 'success');
+            } catch (error) {
+                document.getElementById('buttons-result').innerHTML =
+                    '<div class="status error">❌ Failed to initialize PayPal buttons: ' + error.message + '</div>';
+                log(`PayPal buttons: FAILED - ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-run initial tests
+        window.addEventListener('load', () => {
+            log("PayPal Integration Test Page Loaded");
+            log("Client ID configured: " + CLIENT_ID.substring(0, 10) + "...");
+        });
+    </script>
+</body>
+</html>

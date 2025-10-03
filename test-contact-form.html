@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Form Email Test - VIP Cleaning Squad</title>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #764ba2;
+            text-align: center;
+        }
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+        .warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+            display: block;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+            width: 100%;
+        }
+        button:hover {
+            background: #764ba2;
+        }
+        .config-check {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .config-item {
+            margin: 10px 0;
+            padding: 8px;
+            background: white;
+            border-radius: 3px;
+        }
+        .valid {
+            border-left: 4px solid #28a745;
+        }
+        .invalid {
+            border-left: 4px solid #dc3545;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📧 Contact Form Email Test</h1>
+
+        <div class="config-check">
+            <h3>Configuration Status:</h3>
+            <div id="service-status" class="config-item">Service ID: Checking...</div>
+            <div id="template-status" class="config-item">Template ID: Checking...</div>
+            <div id="user-status" class="config-item">User ID: Checking...</div>
+            <div id="init-status" class="config-item">EmailJS Init: Not started</div>
+        </div>
+
+        <div id="status" class="status"></div>
+
+        <form id="testForm">
+            <label>Name:</label>
+            <input type="text" id="name" value="Test Customer" required>
+
+            <label>Email:</label>
+            <input type="email" id="email" value="test@example.com" required>
+
+            <label>Phone:</label>
+            <input type="tel" id="phone" value="+1 289-555-0123" required>
+
+            <label>Service Type:</label>
+            <select id="serviceType">
+                <option value="residential">Residential Cleaning</option>
+                <option value="commercial">Commercial Cleaning</option>
+            </select>
+
+            <label>Message:</label>
+            <textarea id="message" rows="4">This is a test message from the contact form test page.</textarea>
+
+            <button type="submit">Send Test Email</button>
+        </form>
+
+        <button onclick="testGoHighLevel()" style="background: #28a745; margin-top: 20px;">
+            Test GoHighLevel Only
+        </button>
+    </div>
+
+    <script>
+        // Configuration
+        const CONFIG = {
+            serviceId: 'service_04l9qxe',
+            templateId: 'template_azjian8',
+            userId: 'Y8wW5l5Kiho70UhwU'
+        };
+
+        // Check configuration
+        function checkConfig() {
+            document.getElementById('service-status').className = CONFIG.serviceId ? 'config-item valid' : 'config-item invalid';
+            document.getElementById('service-status').textContent = `Service ID: ${CONFIG.serviceId || 'MISSING'}`;
+
+            document.getElementById('template-status').className = CONFIG.templateId ? 'config-item valid' : 'config-item invalid';
+            document.getElementById('template-status').textContent = `Template ID: ${CONFIG.templateId || 'MISSING'}`;
+
+            document.getElementById('user-status').className = CONFIG.userId ? 'config-item valid' : 'config-item invalid';
+            document.getElementById('user-status').textContent = `User ID: ${CONFIG.userId || 'MISSING'}`;
+        }
+
+        // Initialize EmailJS
+        function initializeEmailJS() {
+            try {
+                emailjs.init(CONFIG.userId);
+                document.getElementById('init-status').className = 'config-item valid';
+                document.getElementById('init-status').textContent = 'EmailJS Init: ✅ Success';
+                showStatus('EmailJS initialized successfully', 'success');
+                return true;
+            } catch (error) {
+                document.getElementById('init-status').className = 'config-item invalid';
+                document.getElementById('init-status').textContent = `EmailJS Init: ❌ Failed - ${error.message}`;
+                showStatus(`Failed to initialize EmailJS: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        // Show status message
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+
+        // Send test email
+        document.getElementById('testForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            showStatus('Sending email...', 'info');
+
+            const templateParams = {
+                from_name: document.getElementById('name').value,
+                from_email: document.getElementById('email').value,
+                reply_to: document.getElementById('email').value,
+                phone_number: document.getElementById('phone').value,
+                service_type: document.getElementById('serviceType').value,
+                message: document.getElementById('message').value,
+                to_email: 'info@vipcleaningsquad.ca',
+                to_name: 'VIP Cleaning Squad',
+                inquiry_date: new Date().toLocaleString()
+            };
+
+            try {
+                const result = await emailjs.send(
+                    CONFIG.serviceId,
+                    CONFIG.templateId,
+                    templateParams
+                );
+
+                showStatus(`✅ Email sent successfully! Response: ${JSON.stringify(result)}`, 'success');
+            } catch (error) {
+                console.error('Email error:', error);
+                showStatus(`❌ Failed to send email: ${error.text || error.message || JSON.stringify(error)}`, 'error');
+
+                // Provide helpful error messages
+                if (error.text && error.text.includes('recipient')) {
+                    showStatus('⚠️ EmailJS template needs recipient configuration. Please check your EmailJS dashboard and ensure the template has a "To Email" field configured.', 'warning');
+                }
+            }
+        });
+
+        // Test GoHighLevel integration
+        async function testGoHighLevel() {
+            showStatus('Testing GoHighLevel integration...', 'info');
+
+            const webhookUrl = 'https://services.leadconnectorhq.com/hooks/Tppw72LNszmmHbouNNzu/webhook-trigger/15fbfdf2-42b6-4f62-92a7-d7e5f556f59b';
+
+            try {
+                const response = await fetch(webhookUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        event_type: 'contact_form_test',
+                        first_name: document.getElementById('name').value.split(' ')[0],
+                        last_name: document.getElementById('name').value.split(' ')[1] || '',
+                        email: document.getElementById('email').value,
+                        phone: document.getElementById('phone').value,
+                        service_type: document.getElementById('serviceType').value,
+                        message: document.getElementById('message').value,
+                        source: 'Contact Form Test Page',
+                        timestamp: new Date().toISOString()
+                    })
+                });
+
+                if (response.ok) {
+                    showStatus('✅ GoHighLevel webhook triggered successfully!', 'success');
+                } else {
+                    showStatus(`⚠️ GoHighLevel webhook returned status ${response.status}`, 'warning');
+                }
+            } catch (error) {
+                showStatus(`❌ GoHighLevel test failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Initialize on page load
+        window.onload = function() {
+            checkConfig();
+            initializeEmailJS();
+        };
+    </script>
+</body>
+</html>

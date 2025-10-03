@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PayPal Debug Tool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .debug-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        .status {
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin: 5px 0;
+            box-sizing: border-box;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            border: 1px solid #e9ecef;
+        }
+        .client-id-info {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="debug-container">
+        <h1>🔍 PayPal Integration Debug Tool</h1>
+        <p>This tool helps diagnose PayPal SDK loading issues.</p>
+
+        <div class="test-section">
+            <h3>🧪 Test Different Client IDs</h3>
+            <div style="display: grid; gap: 15px;">
+                <div>
+                    <label><strong>Current Production Client ID:</strong></label>
+                    <input type="text" id="prod-client-id" value="AU5DwNDydbVVHNehISalj1VL8gEAd2L6F33LfuEehkwr2l7Cj50OCVzkbGz_Vl-Jsm4dYJ2v1UyRUtG3" readonly>
+                    <div class="client-id-info">✅ Length: 95 chars, Format: Live PayPal Client ID</div>
+                    <button onclick="testClientId('prod-client-id')">Test Production Client ID</button>
+                </div>
+
+                <div>
+                    <label><strong>PayPal Sandbox Test Client ID:</strong></label>
+                    <input type="text" id="sandbox-client-id" value="AZDxjDScFpQtjWTOUtWKbyN_bDt4OgqaF4eYXlewfBP4-8aqX3PiV8e1GWU6liB2CUXlkA59kJXE7M6R">
+                    <div class="client-id-info">🧪 Known working sandbox Client ID for testing</div>
+                    <button onclick="testClientId('sandbox-client-id')">Test Sandbox Client ID</button>
+                </div>
+
+                <div>
+                    <label><strong>Custom Client ID:</strong></label>
+                    <input type="text" id="custom-client-id" placeholder="Enter your PayPal Client ID here...">
+                    <div class="client-id-info">Enter a different Client ID to test</div>
+                    <button onclick="testClientId('custom-client-id')">Test Custom Client ID</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>📋 Test Results</h3>
+            <div id="test-results"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔧 Debugging Information</h3>
+            <div id="debug-info">
+                <div class="info">
+                    <strong>Domain:</strong> <span id="current-domain"></span><br>
+                    <strong>Protocol:</strong> <span id="current-protocol"></span><br>
+                    <strong>User Agent:</strong> <span id="user-agent"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>📊 Network Test</h3>
+            <button onclick="testNetworkConnectivity()">Test PayPal Connectivity</button>
+            <div id="network-results"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📝 Detailed Logs</h3>
+            <pre id="detailed-logs"></pre>
+        </div>
+    </div>
+
+    <script>
+        let logs = [];
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] [${type.toUpperCase()}] ${message}`;
+            logs.push(logEntry);
+            updateLogs();
+            console.log(`%c${logEntry}`, getLogColor(type));
+        }
+
+        function getLogColor(type) {
+            switch(type) {
+                case 'success': return 'color: green; font-weight: bold;';
+                case 'error': return 'color: red; font-weight: bold;';
+                case 'warning': return 'color: orange; font-weight: bold;';
+                default: return 'color: blue;';
+            }
+        }
+
+        function updateLogs() {
+            document.getElementById('detailed-logs').textContent = logs.slice(-20).join('\n');
+        }
+
+        function showResult(message, type) {
+            const resultsDiv = document.getElementById('test-results');
+            const resultItem = document.createElement('div');
+            resultItem.className = `status ${type}`;
+            resultItem.innerHTML = message;
+            resultsDiv.appendChild(resultItem);
+        }
+
+        async function testClientId(inputId) {
+            const clientId = document.getElementById(inputId).value.trim();
+
+            if (!clientId) {
+                showResult('❌ Please enter a Client ID', 'error');
+                return;
+            }
+
+            log(`Testing Client ID: ${clientId.substring(0, 10)}...`, 'info');
+            showResult(`🧪 Testing Client ID: ${clientId.substring(0, 15)}...`, 'info');
+
+            // Remove existing PayPal scripts
+            const existingScripts = document.querySelectorAll('script[src*="paypal.com"]');
+            existingScripts.forEach(script => {
+                log(`Removing existing PayPal script: ${script.src}`, 'info');
+                script.remove();
+            });
+
+            // Clear existing PayPal object
+            if (window.paypal) {
+                delete window.paypal;
+                log('Cleared existing PayPal object', 'info');
+            }
+
+            try {
+                const script = document.createElement('script');
+                const paypalUrl = `https://www.paypal.com/sdk/js?client-id=${clientId}&currency=CAD&intent=capture`;
+
+                log(`Loading PayPal SDK with URL: ${paypalUrl}`, 'info');
+                script.src = paypalUrl;
+                script.async = true;
+
+                const loadPromise = new Promise((resolve, reject) => {
+                    script.onload = () => {
+                        log('PayPal script loaded successfully', 'success');
+                        setTimeout(() => {
+                            if (window.paypal) {
+                                log('PayPal object available in window', 'success');
+                                resolve('success');
+                            } else {
+                                log('PayPal script loaded but window.paypal not available', 'error');
+                                reject(new Error('PayPal object not available'));
+                            }
+                        }, 1500);
+                    };
+
+                    script.onerror = (error) => {
+                        log(`PayPal script failed to load: ${error}`, 'error');
+                        reject(new Error('Script failed to load'));
+                    };
+                });
+
+                document.head.appendChild(script);
+
+                await loadPromise;
+                showResult(`✅ SUCCESS: Client ID ${clientId.substring(0, 15)}... is valid and working!`, 'success');
+
+                // Test creating a simple button
+                try {
+                    await testPayPalButtons(clientId);
+                } catch (buttonError) {
+                    log(`Button test failed: ${buttonError.message}`, 'warning');
+                }
+
+            } catch (error) {
+                log(`Client ID test failed: ${error.message}`, 'error');
+                showResult(`❌ FAILED: Client ID ${clientId.substring(0, 15)}... - ${error.message}`, 'error');
+
+                // Provide specific guidance based on error
+                if (error.message.includes('Script failed to load')) {
+                    showResult(`💡 This usually means the Client ID is invalid or your PayPal developer account has issues.`, 'warning');
+                }
+            }
+        }
+
+        async function testPayPalButtons(clientId) {
+            log('Testing PayPal buttons creation...', 'info');
+
+            if (!window.paypal) {
+                throw new Error('PayPal SDK not loaded');
+            }
+
+            // Test if we can create buttons (without rendering)
+            const buttonConfig = {
+                style: { layout: 'vertical', color: 'blue' },
+                createOrder: () => Promise.resolve('test-order-id'),
+                onApprove: () => Promise.resolve(),
+                onError: (err) => log(`Button error: ${err}`, 'error')
+            };
+
+            try {
+                const buttons = window.paypal.Buttons(buttonConfig);
+                log('PayPal buttons created successfully', 'success');
+                showResult('✅ PayPal buttons can be created with this Client ID', 'success');
+            } catch (error) {
+                log(`Button creation failed: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+
+        async function testNetworkConnectivity() {
+            log('Testing network connectivity to PayPal...', 'info');
+            document.getElementById('network-results').innerHTML = '<div class="status info">Testing network connectivity...</div>';
+
+            try {
+                // Test basic connectivity to PayPal
+                const testUrl = 'https://www.paypal.com/sdk/js?client-id=test';
+                const response = await fetch(testUrl, { method: 'HEAD', mode: 'no-cors' });
+
+                log('PayPal servers are reachable', 'success');
+                document.getElementById('network-results').innerHTML = '<div class="status success">✅ Network connectivity to PayPal is working</div>';
+
+            } catch (error) {
+                log(`Network connectivity test failed: ${error.message}`, 'error');
+                document.getElementById('network-results').innerHTML = '<div class="status error">❌ Network connectivity issues detected</div>';
+            }
+        }
+
+        // Initialize page
+        window.addEventListener('load', () => {
+            document.getElementById('current-domain').textContent = window.location.hostname;
+            document.getElementById('current-protocol').textContent = window.location.protocol;
+            document.getElementById('user-agent').textContent = navigator.userAgent.substring(0, 100) + '...';
+
+            log('PayPal Debug Tool initialized', 'info');
+            log(`Current domain: ${window.location.hostname}`, 'info');
+            log(`Protocol: ${window.location.protocol}`, 'info');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+User-agent: *
+Allow: /
+
+# Disallow admin and sensitive areas
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /crm/
+Disallow: /customer-portal/
+Disallow: /api/
+Disallow: /.netlify/
+Disallow: /src/
+Disallow: /node_modules/
+
+# Allow important pages
+Allow: /
+Allow: /services
+Allow: /blog
+Allow: /about
+Allow: /contact
+Allow: /quote
+
+# Sitemap location
+Sitemap: https://vipcleaningsquad.ca/sitemap.xml
+
+# Crawl delay for better server performance
+Crawl-delay: 1
+
+# Special instructions for search engines
+User-agent: Googlebot
+Allow: /
+Crawl-delay: 0
+
+User-agent: Bingbot
+Allow: /
+Crawl-delay: 1
+
+# Block unwanted bots
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: MJ12bot
+Disallow: /

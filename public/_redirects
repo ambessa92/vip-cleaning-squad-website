@@ -1,0 +1,32 @@
+# React Router SPA Routes - These must come first
+/get-quote /index.html 200
+/services /index.html 200
+/partnerships /index.html 200
+/blog /index.html 200
+/blog/* /index.html 200
+/customer-portal /index.html 200
+/dashboard /index.html 200
+/crm /index.html 200
+/admin /index.html 200
+/about /index.html 200
+/contact /index.html 200
+
+# Location-specific pages
+/st-catharines /index.html 200
+/niagara-falls /index.html 200
+/welland /index.html 200
+/grimsby /index.html 200
+/lincoln /index.html 200
+/thorold /index.html 200
+/pelham /index.html 200
+/niagara-on-the-lake /index.html 200
+/location/* /index.html 200
+
+# Legacy redirects (for SEO and existing links)
+/quote /get-quote 301
+
+# API redirects to Netlify Functions
+/.netlify/functions/* /.netlify/functions/:splat 200
+
+# Fallback for SPA (must be last)
+/* /index.html 200
